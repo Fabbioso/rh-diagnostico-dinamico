@@ -5,13 +5,17 @@ on:
     # Executa todos os dias às 08:00 e às 17:00 (horário de Brasília / UTC-3 -> 11:00 e 20:00 UTC)
     - cron: '0 11,20 * * *'
   workflow_dispatch: # Permite disparar manualmente pelo painel do GitHub a qualquer momento
-
+permissions:
+  contents: write
 jobs:
   wake_app:
     name: Wake up Streamlit Container
     runs-on: ubuntu-latest
 
     steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+        
       - name: Configurar Python
         uses: actions/setup-python@v5
         with:
@@ -55,3 +59,12 @@ jobs:
 
               browser.close()
           '
+
+      - name: Registrar atividade para evitar suspensão (60 dias)
+        run: |
+          date -u > .keep_alive_log
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add .keep_alive_log
+          git commit -m "chore: keep workflow active" || exit 0
+          git push
